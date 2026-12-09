@@ -33,11 +33,18 @@ No installs, no terminal, no code — built for a non-technical teammate.
   by scraping a search engine — that runs into bot-detection walls and
   risks guessing the wrong site. If your teammate only has a name, they
   (or you) look up the actual link once and paste that instead.
+- `scraper/render.py` — loads a source in a real (headless) browser
+  instead of a plain fetch, for a JavaScript-heavy site ("app" page)
+  where a plain fetch only captures an empty loading shell. Local only
+  (`cli.py --render`); too heavy for the free Vercel deployment, so the
+  live web tool doesn't offer it.
 - `cli.py` + `sources.json` — optional local/terminal bulk scraper for a
   fixed list of sources (`python cli.py`; add `--history` to also pull
   each source's full archived history to `data/raw/history/<source>/`,
   one file per snapshot, resumable — safe to stop and re-run on a huge
-  site since already-downloaded snapshots are skipped).
+  site since already-downloaded snapshots are skipped; add `--render` to
+  load each source with a real browser first — see "JavaScript-heavy
+  sites" below).
 
 ## Running it locally
 
@@ -57,9 +64,31 @@ vercel link       # link to the existing "aquaculture-scraper" project
 vercel deploy --prod
 ```
 
+## JavaScript-heavy sites ("app" pages)
+
+Some sites (e.g. a site built as an Angular/React "app") send back an
+almost-empty page and load the real content afterward with JavaScript.
+The live web tool and a plain `cli.py` run only ever see that empty
+shell — not a bug, just what a plain fetch can see.
+
+For those, run the CLI locally with `--render` (one-time setup, then it
+just works):
+
+```bash
+pip install playwright
+playwright install chromium
+python cli.py --only my-site --render
+```
+
+This opens the source in a real, headless Chromium, waits for it to
+load, and saves the actual rendered content instead of the empty shell.
+It's slower and needs that one-time browser download, so it's off by
+default and only available locally — not on the live Vercel link.
+
 ## Notes
 
 - Only scrape sources you have the right to scrape (no bypassing logins,
   paywalls or CAPTCHAs).
-- If a source renders its content with JavaScript (a single-page app), a
-  plain HTTP fetch won't see the real content.
+- `--render` loads the page as a real visitor would (so it sees what
+  JavaScript adds) but still never logs in, solves a CAPTCHA, or gets
+  past a paywall on your behalf.

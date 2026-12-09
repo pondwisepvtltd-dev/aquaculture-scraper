@@ -9,6 +9,11 @@ Usage:
                                      # history (every Wayback Machine snapshot
                                      # ever taken of it) -- bulk historical
                                      # raw data, e.g. for training a model
+    python cli.py --render          # use a real browser to load each source
+                                     # first -- needed for a JavaScript-heavy
+                                     # site (an "app" page) where a plain
+                                     # fetch only captures an empty loading
+                                     # shell. One-time setup first: see README.
 """
 
 import argparse
@@ -83,6 +88,16 @@ def main() -> int:
         action="store_true",
         help="Also fetch every archived Wayback Machine snapshot of each source",
     )
+    parser.add_argument(
+        "--render",
+        action="store_true",
+        help=(
+            "Load each source in a real (headless) browser before saving it, "
+            "for a JavaScript-heavy site where a plain fetch only captures an "
+            "empty loading shell. One-time setup: pip install playwright && "
+            "playwright install chromium"
+        ),
+    )
     args = parser.parse_args()
 
     sources = load_sources()
@@ -98,7 +113,12 @@ def main() -> int:
     for source in sources:
         name, url = source["name"], source["url"]
         try:
-            record = fetch_raw(name, url)
+            if args.render:
+                from scraper.render import fetch_rendered
+
+                record = fetch_rendered(name, url)
+            else:
+                record = fetch_raw(name, url)
         except Exception as exc:  # network/timeout errors shouldn't stop the rest
             print(f"[FAIL] {name} ({url}): {exc}", file=sys.stderr)
             exit_code = 1

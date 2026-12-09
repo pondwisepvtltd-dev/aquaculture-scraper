@@ -1,2 +1,9 @@
 requests
 beautifulsoup4
+
+# Only needed for cli.py --render (a real headless browser, for
+# JavaScript-heavy sites). Skip this and the `playwright install` step
+# below if you don't need that. Deliberately NOT in pyproject.toml's
+# Vercel dependencies -- too heavy for the free-tier web deployment, so
+# render mode is local/CLI only.
+playwright
