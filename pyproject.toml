@@ -1,0 +1,12 @@
+[project]
+name = "aquaculture-scraper"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "flask",
+    "requests",
+    "beautifulsoup4",
+]
+
+[tool.vercel]
+entrypoint = "app:app"

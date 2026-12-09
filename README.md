@@ -1,63 +1,54 @@
 # Aquaculture Raw Data Scraper
 
-Fetches pages listed in `sources.json` and saves the response exactly as the
-source sent it — no parsing, no cleanup, no reshaping. Runs locally, in a
-terminal, or on Vercel (free tier). Zero paid services.
+A one-page tool: paste a link, get a file with the raw, unparsed page data.
+No installs, no terminal, no code — built for a non-technical teammate.
 
-## 1. Add sources
+**Live tool:** https://aquaculture-scraper.vercel.app/
 
-Edit `sources.json`:
+## How your teammate uses it
 
-```json
-[
-  { "name": "my-source", "url": "https://example.com/some-aquaculture-page" }
-]
-```
+1. Open the link above.
+2. Paste a website link (or a bare domain like `example.com`).
+3. Click **Scrape**.
+4. A `.json` file downloads automatically with the full raw response
+   (status code, headers, and the untouched page body) — no parsing, no
+   cleanup, exactly as the source sent it.
 
-## 2. Run locally / in a terminal
+## Project layout
+
+- `app.py` — the whole app: serves the page and two endpoints
+  (`/api/scrape-one?q=...` for one-off links, `/api/scrape` for the bulk
+  list in `sources.json`, used by the daily cron in `vercel.json`).
+- `scraper/core.py` — the actual fetch/raw-save logic.
+- `scraper/resolve.py` — turns a pasted link or bare domain into a URL.
+  Deliberately does **not** guess a website from a plain name (e.g. "FAO")
+  by scraping a search engine — that runs into bot-detection walls and
+  risks guessing the wrong site. If your teammate only has a name, they
+  (or you) look up the actual link once and paste that instead.
+- `cli.py` + `sources.json` — optional local/terminal bulk scraper for a
+  fixed list of sources (same raw-data logic, run with `python cli.py`).
+
+## Running it locally
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-python cli.py                  # scrapes every source in sources.json
-python cli.py --only my-source # scrapes just one
+python app.py                  # http://localhost:5000
 ```
 
-Raw output lands in `data/raw/<source>__<timestamp>.json`, one file per
-fetch, containing the full HTTP response (status, headers, body) untouched.
-
-## 3. Deploy to Vercel (free Hobby plan)
+## Redeploying after a code change
 
 ```bash
-npm i -g vercel      # one-time, needs Node (vercel CLI only, not used to run the scraper)
+npm i -g vercel   # one-time, Vercel CLI only
 vercel login
-vercel link
+vercel link       # link to the existing "aquaculture-scraper" project
 vercel deploy --prod
 ```
-
-This exposes `GET /api/scrape`, which scrapes every source in
-`sources.json` on each call, and runs automatically once a day via the cron
-job in `vercel.json` (edit the schedule there if you need a different
-interval — Vercel's free plan allows cron jobs on Hobby projects).
-
-### Persisting results on Vercel
-
-Serverless functions have no disk, so for the data to survive between runs:
-
-1. In the Vercel dashboard: Project → Storage → create a **Blob** store
-   (free tier: 1GB storage). This gives you a `BLOB_READ_WRITE_TOKEN`.
-2. Add that token as an environment variable on the project (Vercel
-   dashboard → Settings → Environment Variables), then redeploy.
-
-Without the token, `/api/scrape` still runs and returns a preview of each
-raw response in the JSON reply, it just won't be saved anywhere.
 
 ## Notes
 
 - Only scrape sources you have the right to scrape (no bypassing logins,
   paywalls or CAPTCHAs).
 - If a source renders its content with JavaScript (a single-page app), a
-  plain HTTP fetch won't see the real content — flag that source and the
-  scraper will need a headless-browser addition for it specifically.
+  plain HTTP fetch won't see the real content.

@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/scrape.py": {
+    "app.py": {
       "maxDuration": 60
     }
   },
