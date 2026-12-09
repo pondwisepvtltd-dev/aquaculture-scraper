@@ -9,24 +9,35 @@ No installs, no terminal, no code — built for a non-technical teammate.
 
 1. Open the link above.
 2. Paste a website link (or a bare domain like `example.com`).
-3. Click **Scrape**.
-4. A `.json` file downloads automatically with the full raw response
-   (status code, headers, and the untouched page body) — no parsing, no
-   cleanup, exactly as the source sent it.
+3. Click **Scrape** for today's raw page, or **Get full history** for
+   every archived version of it ever captured by the Wayback Machine
+   (bulk historical raw data — e.g. for training a model).
+4. A file downloads automatically with the full raw response(s) (status
+   code, headers, and the untouched page body) — no parsing, no cleanup,
+   exactly as the source sent it. **Get full history** can take a while
+   and may need to be left running for a large/old site, since it keeps
+   fetching in the background until every archived snapshot is included
+   in the one downloaded file.
 
 ## Project layout
 
-- `app.py` — the whole app: serves the page and two endpoints
-  (`/api/scrape-one?q=...` for one-off links, `/api/scrape` for the bulk
-  list in `sources.json`, used by the daily cron in `vercel.json`).
+- `app.py` — the whole app: serves the page and the endpoints
+  (`/api/scrape-one?q=...` for one-off links, `/api/scrape-history?q=...`
+  for a source's full archived history, `/api/scrape` for the bulk list
+  in `sources.json`, used by the daily cron in `vercel.json`).
 - `scraper/core.py` — the actual fetch/raw-save logic.
+- `scraper/wayback.py` — lists and fetches every Wayback Machine snapshot
+  of a URL, for bulk *historical* raw data (free, no API key).
 - `scraper/resolve.py` — turns a pasted link or bare domain into a URL.
   Deliberately does **not** guess a website from a plain name (e.g. "FAO")
   by scraping a search engine — that runs into bot-detection walls and
   risks guessing the wrong site. If your teammate only has a name, they
   (or you) look up the actual link once and paste that instead.
 - `cli.py` + `sources.json` — optional local/terminal bulk scraper for a
-  fixed list of sources (same raw-data logic, run with `python cli.py`).
+  fixed list of sources (`python cli.py`; add `--history` to also pull
+  each source's full archived history to `data/raw/history/<source>/`,
+  one file per snapshot, resumable — safe to stop and re-run on a huge
+  site since already-downloaded snapshots are skipped).
 
 ## Running it locally
 
